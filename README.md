@@ -1,6 +1,6 @@
 # Personal Finance Application Blueprint
 
-This repository contains the foundational architecture blueprint for a comprehensive, local-first, zero-based personal finance application.
+This repository contains the institutional-grade architecture blueprint for a comprehensive, local-first, zero-based personal finance application.
 
 ## Files Included
 
