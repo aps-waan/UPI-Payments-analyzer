@@ -116,7 +116,7 @@ class TransactionParsingEngine:
                 "status": "pending",
                 "transaction_date": iso_date
             }
-        except Exception as e:
+        except (ValueError, KeyError) as e:
             result["parsing_status"] = "failed"
             result["error_log"] = str(e)
 
