@@ -29,6 +29,14 @@ class TransactionParsingEngine:
             "shopping": ["amazon", "flipkart", "myntra", "meesho", "zara", "decathlon"]
         }
 
+    def _mask_pii(self, raw_text: str) -> str:
+        """Masks sensitive PII like account numbers and VPAs from raw text."""
+        # Mask Account numbers (e.g., A/C 1234 or A/C XXXXX1234 -> A/C ***)
+        masked = re.sub(r'(?i)(a/c\s+)([a-z0-9x]+)', r'\1***', raw_text)
+        # Mask VPA / Email-like identifiers (e.g., swiggy@oksbi -> ***@oksbi)
+        masked = re.sub(r'(?i)([a-z0-9._%+-]+)(@[a-z0-9.-]+)', r'***\2', masked)
+        return masked
+
     def _normalize_amount(self, amount_str: str) -> int:
         """Removes commas and turns decimal currency into integer minor units (Paise)"""
         clean_str = amount_str.replace(",", "")
@@ -67,9 +75,10 @@ class TransactionParsingEngine:
     def process_raw_notification(self, raw_text: str) -> dict:
         """Executes full parsing lifecycle on arbitrary incoming log strings"""
         log_id = str(uuid.uuid4())
+        masked_text = self._mask_pii(raw_text)
         result = {
             "log_id": log_id,
-            "raw_payload": raw_text,
+            "raw_payload": masked_text,
             "parsing_status": "failed",
             "transaction": None,
             "error_log": None
