@@ -1,5 +1,6 @@
 import re
 import uuid
+import secrets
 import json
 from datetime import datetime
 
@@ -66,7 +67,7 @@ class TransactionParsingEngine:
 
     def process_raw_notification(self, raw_text: str) -> dict:
         """Executes full parsing lifecycle on arbitrary incoming log strings"""
-        log_id = str(uuid.uuid4())
+        log_id = str(uuid.UUID(bytes=secrets.token_bytes(16), version=4))
         result = {
             "log_id": log_id,
             "raw_payload": raw_text,
@@ -106,7 +107,7 @@ class TransactionParsingEngine:
 
             result["parsing_status"] = "success"
             result["transaction"] = {
-                "id": str(uuid.uuid4()),
+                "id": str(uuid.UUID(bytes=secrets.token_bytes(16), version=4)),
                 "account_id": f"bank_ac_{gd['ac_ref']}",
                 "category_id": assigned_category,
                 "raw_log_id": log_id,
