@@ -75,6 +75,10 @@ class TransactionParsingEngine:
             "error_log": None
         }
 
+        if len(raw_text) > 1024:
+            result["error_log"] = "Notification text exceeds maximum allowed length of 1024 characters."
+            return result
+
         matched_bank = None
         match_obj = None
 
@@ -131,7 +135,8 @@ if __name__ == "__main__":
     mock_logs = [
         "Alert: Your A/C XXXXX1234 has been debited by Rs. 450.00 via UPI to VPA swiggy@oksbi on 18-05-26. Info: UTI-613892. -SBI",
         "Txn paid: Rs.1,200.00 from HDFC Bank A/C 9876 on 18/05/26 to Zomato via UPI. Ref: 6129304.",
-        "CRDT: INR 5,000.00 received in A/C XXXXX5678 via UPI from ramesh@okaxis on 18May26."
+        "CRDT: INR 5,000.00 received in A/C XXXXX5678 via UPI from ramesh@okaxis on 18May26.",
+        "A" * 1025
     ]
 
     processed_outputs = [engine.process_raw_notification(log) for log in mock_logs]
