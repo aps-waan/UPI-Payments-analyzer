@@ -31,8 +31,7 @@ class TransactionParsingEngine:
 
     def _normalize_amount(self, amount_str: str) -> int:
         """Removes commas and turns decimal currency into integer minor units (Paise)"""
-        clean_str = amount_str.replace(",", "")
-        return int(round(float(clean_str) * 100))
+        return int(amount_str.replace(",", "").replace(".", ""))
 
     def _normalize_direction(self, direction_str: str) -> str:
         """Standardizes multi-bank strings to outward (debit) or inward (credit) vectors"""
