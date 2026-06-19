@@ -43,12 +43,46 @@ class TransactionParsingEngine:
             return "credit"
         raise ValueError(f"Unknown movement direction string detected: {direction_str}")
 
-    def _normalize_date(self, date_str: str) -> str:
+    def _normalize_date(self, date_str: str, bank_name: str = None) -> str:
         """Parses arbitrary bank date formats and standardizes to ISO 8601"""
+        date_str = date_str.strip()
+
+        # Fast path parsing using string slicing for known bank formats
+        try:
+            if bank_name == "SBI" and len(date_str) == 8 and date_str[2] == '-' and date_str[5] == '-':
+                return f"20{date_str[6:8]}-{date_str[3:5]}-{date_str[0:2]} 00:00:00"
+            elif bank_name == "HDFC" and len(date_str) == 8 and date_str[2] == '/' and date_str[5] == '/':
+                return f"20{date_str[6:8]}-{date_str[3:5]}-{date_str[0:2]} 00:00:00"
+            elif bank_name == "ICICI" and len(date_str) == 7:
+                month_map = {
+                    "jan": "01", "feb": "02", "mar": "03", "apr": "04",
+                    "may": "05", "jun": "06", "jul": "07", "aug": "08",
+                    "sep": "09", "oct": "10", "nov": "11", "dec": "12"
+                }
+                month_str = date_str[2:5].lower()
+                if month_str in month_map:
+                    return f"20{date_str[5:7]}-{month_map[month_str]}-{date_str[0:2]} 00:00:00"
+        except Exception:
+            pass
+
+        # Fallback dictionary for known bank formats
+        bank_formats = {
+            "SBI": "%d-%m-%y",
+            "HDFC": "%d/%m/%y",
+            "ICICI": "%d%b%y"
+        }
+
+        if bank_name in bank_formats:
+            try:
+                dt = datetime.strptime(date_str, bank_formats[bank_name])
+                return dt.strftime("%Y-%m-%d %H:%M:%S")
+            except ValueError:
+                pass
+
         formats = ["%d-%m-%y", "%d/%m/%y", "%d%b%y"]
         for fmt in formats:
             try:
-                dt = datetime.strptime(date_str.strip(), fmt)
+                dt = datetime.strptime(date_str, fmt)
                 # If parsed successfully, return standard string representation
                 return dt.strftime("%Y-%m-%d %H:%M:%S")
             except ValueError:
@@ -102,7 +136,7 @@ class TransactionParsingEngine:
 
             clean_payee = gd["payee"].strip()
             assigned_category = self._auto_categorize(clean_payee)
-            iso_date = self._normalize_date(gd["date"])
+            iso_date = self._normalize_date(gd["date"], matched_bank)
 
             result["parsing_status"] = "success"
             result["transaction"] = {
