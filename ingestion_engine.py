@@ -29,6 +29,13 @@ class TransactionParsingEngine:
             "shopping": ["amazon", "flipkart", "myntra", "meesho", "zara", "decathlon"]
         }
 
+        # Flattened rules for faster auto-categorization
+        self._category_rules = [
+            (keyword.lower(), category_id)
+            for category_id, keywords in self.category_routing_matrix.items()
+            for keyword in keywords
+        ]
+
     def _normalize_amount(self, amount_str: str) -> int:
         """Removes commas and turns decimal currency into integer minor units (Paise)"""
         clean_str = amount_str.replace(",", "")
@@ -59,8 +66,8 @@ class TransactionParsingEngine:
     def _auto_categorize(self, payee: str) -> str:
         """Matches extracted clean payee against lookup matrix to return category UUIDs"""
         payee_lower = payee.lower()
-        for category_id, keywords in self.category_routing_matrix.items():
-            if any(keyword in payee_lower for keyword in keywords):
+        for keyword, category_id in self._category_rules:
+            if keyword in payee_lower:
                 return category_id
         return "unassigned_variable_expense"
 
