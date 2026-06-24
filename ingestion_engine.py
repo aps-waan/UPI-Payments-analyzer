@@ -64,6 +64,41 @@ class TransactionParsingEngine:
                 return category_id
         return "unassigned_variable_expense"
 
+    def _find_matching_bank_pattern(self, raw_text: str) -> tuple:
+        """Determines structural origin of log via matching iterations"""
+        for bank_name, pattern in self.patterns.items():
+            m = pattern.search(raw_text)
+            if m:
+                return bank_name, m
+        return None, None
+
+    def _build_transaction_payload(self, match_obj, matched_bank: str, log_id: str) -> dict:
+        """Extracts, normalizes, and builds the transaction dictionary from regex match"""
+        gd = match_obj.groupdict()
+
+        # Extract and convert fields safely
+        raw_amt = self._normalize_amount(gd["amount"])
+        direction = self._normalize_direction(gd["direction"])
+
+        # Map absolute negative values to outward flows
+        final_amount_paise = -raw_amt if direction == "debit" else raw_amt
+
+        clean_payee = gd["payee"].strip()
+        assigned_category = self._auto_categorize(clean_payee)
+        iso_date = self._normalize_date(gd["date"])
+
+        return {
+            "id": str(uuid.uuid4()),
+            "account_id": f"bank_ac_{gd['ac_ref']}",
+            "category_id": assigned_category,
+            "raw_log_id": log_id,
+            "amount_paise": final_amount_paise,
+            "payee": clean_payee,
+            "notes": f"Automated capture via regex parser matching {matched_bank} pipeline.",
+            "status": "pending",
+            "transaction_date": iso_date
+        }
+
     def process_raw_notification(self, raw_text: str) -> dict:
         """Executes full parsing lifecycle on arbitrary incoming log strings"""
         log_id = str(uuid.uuid4())
@@ -75,47 +110,15 @@ class TransactionParsingEngine:
             "error_log": None
         }
 
-        matched_bank = None
-        match_obj = None
-
-        # Determine structural origin of log via matching iterations
-        for bank_name, pattern in self.patterns.items():
-            m = pattern.search(raw_text)
-            if m:
-                matched_bank = bank_name
-                match_obj = m
-                break
+        matched_bank, match_obj = self._find_matching_bank_pattern(raw_text)
 
         if not match_obj:
             result["error_log"] = "No structural regex matched the notification template layout."
             return result
 
         try:
-            gd = match_obj.groupdict()
-
-            # Extract and convert fields safely
-            raw_amt = self._normalize_amount(gd["amount"])
-            direction = self._normalize_direction(gd["direction"])
-
-            # Map absolute negative values to outward flows
-            final_amount_paise = -raw_amt if direction == "debit" else raw_amt
-
-            clean_payee = gd["payee"].strip()
-            assigned_category = self._auto_categorize(clean_payee)
-            iso_date = self._normalize_date(gd["date"])
-
+            result["transaction"] = self._build_transaction_payload(match_obj, matched_bank, log_id)
             result["parsing_status"] = "success"
-            result["transaction"] = {
-                "id": str(uuid.uuid4()),
-                "account_id": f"bank_ac_{gd['ac_ref']}",
-                "category_id": assigned_category,
-                "raw_log_id": log_id,
-                "amount_paise": final_amount_paise,
-                "payee": clean_payee,
-                "notes": f"Automated capture via regex parser matching {matched_bank} pipeline.",
-                "status": "pending",
-                "transaction_date": iso_date
-            }
         except Exception as e:
             result["parsing_status"] = "failed"
             result["error_log"] = str(e)
