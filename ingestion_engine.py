@@ -118,7 +118,7 @@ class TransactionParsingEngine:
             }
         except Exception as e:
             result["parsing_status"] = "failed"
-            result["error_log"] = str(e)
+            result["error_log"] = f"An error occurred during parsing: {type(e).__name__}"
 
         return result
 
