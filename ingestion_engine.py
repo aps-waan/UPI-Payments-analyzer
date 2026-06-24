@@ -37,9 +37,9 @@ class TransactionParsingEngine:
     def _normalize_direction(self, direction_str: str) -> str:
         """Standardizes multi-bank strings to outward (debit) or inward (credit) vectors"""
         d = direction_str.lower()
-        if d in ['debited', 'paid', 'dbit']:
+        if d in {'debited', 'paid', 'dbit'}:
             return "debit"
-        if d in ['credited', 'received', 'crdt']:
+        if d in {'credited', 'received', 'crdt'}:
             return "credit"
         raise ValueError(f"Unknown movement direction string detected: {direction_str}")
 
