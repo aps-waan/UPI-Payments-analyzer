@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS budgets (
 -- Audit trail tracking the lifecycle of unstructured incoming notifications prior to ledger commitment
 CREATE TABLE IF NOT EXISTS raw_ingestion_logs (
     id TEXT PRIMARY KEY,
-    raw_payload TEXT NOT NULL,                 -- Complete, unaltered text content from SMS/Notification
+    raw_payload TEXT NOT NULL,                 -- Masked text content from SMS/Notification (PII removed)
     received_timestamp INTEGER NOT NULL,       -- Unix epoch timestamp
     parsing_status TEXT NOT NULL CHECK(parsing_status IN ('unparsed', 'success', 'failed', 'assigned_manually')),
     regex_version_used TEXT DEFAULT 'v1.0',
